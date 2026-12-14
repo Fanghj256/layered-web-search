@@ -1,221 +1,99 @@
-# 分层联网搜索策略
-
-> 给 AI Agent 的一套联网调研方法：**会分档、会降级、知道什么该交给人工。**
-
 **中文** | [English](README.en.md)
 
-本仓库包含两个可直接安装的文件（规则 + 技能）和一份完整配置教程，让 Agent 在联网查资料时按固定纪律工作，而不是"搜一次就编"。
+# ![分层联网搜索](assets/readme/hero-zh.svg)
 
-适用于 ZCode（本仓库在 ZCode 3.x 上验证）、Claude Code、Cursor 等支持 `AGENTS.md` / `CLAUDE.md` 与 Skill 的客户端。
+查一份公告的文号，找到发布机构的原文就能核实。要把报名截止日期写进对外通知，还得查有没有延期公告，并交叉核对日期。至于值不值得报名，留给人判断。
 
----
+[`AGENTS.md`](AGENTS.md) 让智能体先判断要不要查、查到哪一步。需要完整调研时，再加载 [`web-research`](skills/web-research/SKILL.md)。
 
-## 它解决什么问题
-
-不装这套东西时，Agent 联网常见的翻车方式：
-
-- **搜一次就下结论**：把搜索摘要当事实，数字、日期、公告号全凭印象
-- **该查的不查**：凭记忆编造"看起来对"的引用和数据
-- **轻活重做 / 重活轻做**：一个单点事实也跑五轮检索；真正要写进材料的问题反而只搜一次
-- **评价类也一本正经下结论**：AI 没法替你判断"值不值得用"，却给出斩钉截铁的答案
-
-这套策略用**判断规则 + 分档流程 + 人机分工**解决以上四点。
-
----
-
-## 核心设计
-
-### 1. 四层降级链（按获取成本排序）
-
-| 层 | 工具 | 拿到什么 | 什么时候升级到下一层 |
-|---|---|---|---|
-| ① 粗搜 | Exa `web_search_exa` | 线索 + 摘要 | 摘要不足以回答 |
-| ② 抓全文 | Exa `web_fetch_exa` | 正文（数字、文号、日期） | 抓不到（动态渲染 / 反爬 / 登录墙） |
-| ③ 浏览器兜底 | ③a `ego-browser`：需要登录态、已知站点<br>③b `playwright-cli`：来源可疑、需要隔离 | 渲染后的页面内容 | —— |
-| ④ 站点专用通道 | `gh` CLI / `curl` / 专用 API | 代码、结构化数据 | —— |
-
-**核心原则：能用轻的就不用重的。** 不是每个任务都跑满四级——单点事实在第①层就该收工。
-
-### 2. 查证分档
-
-- **轻核实**：单点事实、权威单一来源可定 → 一次检索并核对来源，收工
-- **完整流程**：要写进对外材料 / 要下判断 / 涉及名额·截止·费用 / 多来源冲突 / 要引用文献 → 走 `web-research` 技能的完整链路
-
-### 3. 人机分工（最容易被忽略）
-
-| 需求类型 | 交给谁 | 为什么 |
-|---|---|---|
-| 确定性、可验证（如"某公告的文号"） | AI 搜 | 有明确答案，检索汇总效率高 |
-| 评价类（"值不值得用"） | 人：翻 issue、看 commit | 大模型容易被"假大空"的话牵着走 |
-| 探索类（找人、找灵感、找对标） | 人：泡论坛精华帖、翻用户主页 | 这类需求依赖"人的历史轨迹"，AI 搜索还做不好 |
-
-### 4. 输出纪律
-
-- 每条结论附来源链接
-- 标注「已证实 / 未证实 / 时效未知」
-- 来源冲突时标注分歧，不自行调和
-- 当次用户的显式格式要求优先于默认呈现偏好（冲突裁决）
-
-### 5. 浏览器兜底为什么拆成两个工具
-
-判据只有一句：**这个页面值不值得用你的真实身份打开。**
-
-|  | ③a `ego-browser` | ③b `playwright-cli` |
-|---|---|---|
-| 它是什么 | 你日常用的 Chromium 浏览器，Agent 连的是同一个实例 | 命令行驱动的 Playwright |
-| 默认 profile | 你自己的，登录态和 cookie 直接可用 | 内存里，浏览器一关全清 |
-| 默认可见性 | 有窗口，你看得见，也能随时接手 | headless，默认不留痕迹 |
-| 该用它的时候 | 已知站点、需要登录的站、需要你亲自过验证码或扫码 | 来路不明的链接、陌生短链、只用一次的页面 |
-| 不该用它的时候 | 打开可疑页面——用的是你的真实账号 | 需要登录态的页面——每次都得重登 |
-
-不合并成一个工具，是因为两者的默认值方向相反：ego 的默认是"带上你的身份"，playwright-cli 的默认是"不带任何身份"。让一个工具兼做两件事，必然要在一个方向上让步——要么在一次性容器里反复登录，要么在真实会话里打开可疑站点。
-
-还有一条容易被忽略的理由：**第③层是唯一能借用你自己网络出口的通道。** Exa 这类搜索和抓取 API 在它们自己的服务器上执行，你的代理、内网、公司 VPN 对它们能抓到什么没有任何影响。而 ego 和 playwright-cli 都跑在本机，你能打开什么，它们就能打开什么。所以这一层不只是"反爬兜底"，也是"用我的网络位置够到那个页面"的兜底。
-
-**为什么用 CLI 而不是 Playwright MCP**：MCP 的工具 schema 每轮都常驻上下文，而浏览器兜底是低频操作；CLI 只在真正调用时才产生成本，而且默认 headless、默认不留痕。手头只有 MCP 版也能用，能力可替代，代价是那份常驻开销。
-
----
-
-## 工作流
-
-```text
-用户提问
-  │
-  ├─ ① 判断（AGENTS.md：五问 + 七类落点）
-  │     ├─ 不需要联网 → 直接回答
-  │     ├─ 评价 / 探索类 → 提醒人工搜索
-  │     └─ 事实类 → 继续
-  │
-  ├─ ② 分档
-  │     ├─ 轻核实 → 一次检索，核对来源，收工
-  │     └─ 完整流程 → 加载 web-research 技能
-  │
-  └─ ③ 完整流程（web-research）
-        date / 时间范围 → 粗搜 → 抓全文 → 缺口驱动第二轮
-        → （抓不到）浏览器兜底 → 交叉验证 → 带来源 + 标注输出
-```
-
----
+![无需联网就直接回答，评价和探索交给人。事实问题分轻核实和完整调研，按需使用 Exa 检索、正文抓取、浏览器或站点专用工具。每条结论附来源链接和核实状态。](assets/readme/workflow-zh.svg)
 
 ## 快速开始
 
-1. **拿一个 Exa API key**（免费额度够用）  
-   打开 <https://dashboard.exa.ai> → API Keys → Create Key。  
-   新账号送 $20（约 2800 次搜索），免费档每月再送 $10。  
-   *不想注册：Exa MCP 支持匿名模式（有限流），跳过 key 即可。*
+以下以 ZCode 3.x 的用户级配置为例。在仓库根目录用 Bash 执行命令，配置对所有工作区生效。其他客户端、浏览器安装和排错见[配置教程](docs/配置教程.md)。
 
-2. **装两个文件**
+1. **安装判断规则**。如果已有 `~/.zcode/AGENTS.md`，请跳过复制命令，手动合并本仓库的「联网搜索」一节。
 
    ```bash
-   # 规则（用户级，所有工作区生效）
-   cp AGENTS.md ~/.zcode/AGENTS.md
-
-   # 技能
-   mkdir -p ~/.zcode/skills/web-research
-   cp skills/web-research/SKILL.md ~/.zcode/skills/web-research/
+   mkdir -p ~/.zcode
+   cp -i AGENTS.md ~/.zcode/AGENTS.md
    ```
 
-   英文参考版是 `skills/web-research/SKILL.en.md`，默认安装不需要它；想用英文说明，就把它复制成 `SKILL.md`。
+2. **安装调研技能**。默认用中文版。若要用英文指令，把源文件换成 `skills/web-research/SKILL.en.md`，目标文件名仍为 `SKILL.md`。
 
-3. **配置 Exa MCP**（ZCode 示例）
+   ```bash
+   mkdir -p ~/.zcode/skills/web-research
+   cp -i skills/web-research/SKILL.md ~/.zcode/skills/web-research/SKILL.md
+   ```
 
-   编辑 `~/.zcode/cli/config.json`，在 `mcp.servers` 下加入：
+3. **接入 Exa MCP**。将[配置示例](examples/config/zcode-mcp.json)中的 `exa` 合并到 `~/.zcode/cli/config.json` 的 `mcp.servers` 下，保留其他服务。把占位符替换为 [Exa 控制台](https://dashboard.exa.ai)生成的密钥，只保存在本机。匿名使用时删除整个 `headers` 字段及其前面的逗号，匿名请求有频率限制。
 
    ```json
-   "exa": {
-     "type": "http",
-     "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa",
-     "timeoutMs": 60000,
-     "headers": { "x-api-key": "YOUR_EXA_API_KEY" }
+   {
+     "mcp": {
+       "servers": {
+         "exa": {
+           "type": "http",
+           "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa",
+           "timeoutMs": 60000,
+           "headers": { "x-api-key": "YOUR_EXA_API_KEY" }
+         }
+       }
+     }
    }
    ```
 
-4. **新开一个会话**，看到 `web_search_exa` / `web_fetch_exa` / `web_search_advanced_exa` 即成功。
+4. **新开会话验证**。在「设置 → MCP」确认 `exa` 已连接，检查上面列出的三个工具是否可用。选一份具体公告，先问文号，再用「联网搜索」开头追问截止日期。前者应核对原文后停止，后者应启动完整调研并附来源与状态。
 
-详细步骤（含三个必踩的坑、验证清单、排错表、卸载清单）见 **[配置教程](docs/配置教程.md)**。
+## 核心架构
 
----
+**查证深度由问题决定，工具按需选择。** 一项事实能由单一权威来源确定时，检索一次并核对来源即可。涉及对外材料、决策依据、名额、截止日期、费用、文献引用或来源冲突时，走完整流程。
+
+| 层级 | 工具 | 何时使用 |
+| --- | --- | --- |
+| ① 检索 | `web_search_exa` | 用 1–2 个宽泛查询定位原始出处。摘要只作线索。 |
+| ② 读正文 | `web_fetch_exa` | 从正文核对数字、文号、日期和引文。有缺口时用 `web_search_advanced_exa` 限定机构、时间或域名再查。 |
+| ③ 浏览器兜底 | `ego-browser` 或 `playwright-cli` | 动态渲染或登录要求导致抓取失败时，按站点可信度选择会话。 |
+| ④ 站点专用通道 | `gh`、`curl` 或专用 API | 查代码可直接用 `gh search code`，取结构化数据可直接调用站点 API。 |
+
+完整调研先确认日期和时间范围，关键事实至少用**两个独立来源**交叉核对。每条结论附来源链接、适用时间和「已证实 / 未证实 / 时效未知」之一。来源冲突就列出分歧，拿不到原文就说明未能核实。用户当次指定的格式和篇幅优先，除非明确要求去掉标注，否则保留状态。
+
+### 浏览器兜底为什么拆成两个工具
+
+选择依据是**这个页面能否使用你的真实登录态**。前两层无需安装浏览器工具。
+
+- **③a `ego-browser`** 复用本机浏览器的登录态和 Cookie，适合可信站点。需要扫码或验证码时，你可以接手。
+- **③b `playwright-cli`** 默认使用独立的内存配置，关闭后清除。陌生短链或不可信页面用这一路，避免带入日常账号。
+
+这两种浏览器都在本机运行。若原文只能通过本机的内网或 VPN 访问，远端抓取失败后可以改用本机浏览器。
+
+### 哪些问题交给人
+
+智能体可以核对某个版本是否发布、某条修复是否合入。要判断项目是否适合自己，建议亲自看 issue 讨论和提交记录。找人、找灵感或找对标项目时，也应由人浏览社区讨论和作者的长期记录。
+
+## 软触发与硬触发
+
+默认用**软触发**。模型按 `AGENTS.md` 分档，看到「联网搜索」就应走完整流程。长会话中模型可能漏判。
+
+**硬触发**适合需要显式注入流程的场景。可手动调用 [`/research`](examples/commands/research.md)，或配置[关键词钩子](examples/hook/research-trigger.py)在命中「联网搜索」时自动注入。两种方式都会让简单查询也走完整流程。
+
+同一模型、同一复合任务，每种方式各跑 4 次。任务中嵌有一次简单查询，相比未配置策略的基线，软触发多用 **24%** 的 token，硬触发多用 **43%**。样本很小，不能据此推算其他任务的成本。
 
 ## 文件结构
 
-```text
-.
-├── README.md / README.en.md       # 本文件（中 / 英）
-├── LICENSE                        # MIT
-├── AGENTS.md                      # 常驻判断规则（装到 ~/.zcode/AGENTS.md）
-├── skills/
-│   └── web-research/
-│       ├── SKILL.md               # 按需加载的完整调研流程（中文，实际加载）
-│       └── SKILL.en.md            # 英文参考版
-├── examples/
-│   ├── config/zcode-mcp.json      # Exa MCP 配置示例（占位 key）
-│   ├── commands/research.md       # 可选：/research 手动强制命令
-│   └── hook/research-trigger.py   # 可选：关键词自动注入的 hook
-└── docs/
-    ├── 配置教程.md                # 从零到跑通的完整教程（中）
-    └── setup-guide.md             # 同上（英）
-```
-
----
-
-## 设计取舍：为什么默认用"软触发"
-
-这套策略有两种触发方式，本仓库默认采用第一种：
-
-| | 软触发（默认） | 硬触发（可选） |
-|---|---|---|
-| 机制 | `AGENTS.md` 规则 + 模型自行加载技能 | hook 关键词注入 / `/research` 命令 |
-| 优势 | 自带"轻 / 重分档"，能按任务伸缩；零额外配置；跨客户端可移植 | 触发确定，不依赖模型判断 |
-| 劣势 | 依赖模型遵从（长会话可能漂移） | 无分档：轻检索也按全流程执行 |
-
-**对照实验**（同一模型、同一任务，各 4 次）：两种方式在触发率、流程完整度、输出质量上全部打平；成本上软触发更低——在"复合任务 + 嵌入式检索"场景里，对比无策略基线，软触发 +24% token、硬触发 +43%（硬注入把一次单词查询也当成完整调研来跑）。实验为小样本、单模型，结论是方向性的。
-
-因此：**默认软触发；只在需要"任何含触发词的消息都必须走全流程"时，才启用 `examples/` 里的 hook 或命令。**
-
----
+| 路径 | 用途 |
+| --- | --- |
+| [`AGENTS.md`](AGENTS.md) | 常驻判断规则，含五个自检问题和七类情形 |
+| [`skills/web-research/SKILL.md`](skills/web-research/SKILL.md) · [`SKILL.en.md`](skills/web-research/SKILL.en.md) | 完整调研流程与英文参考译本 |
+| [`examples/config/zcode-mcp.json`](examples/config/zcode-mcp.json) | ZCode 的 Exa MCP 配置模板 |
+| [`examples/commands/research.md`](examples/commands/research.md) | 可选的 `/research` 命令 |
+| [`examples/hook/research-trigger.py`](examples/hook/research-trigger.py) | 可选的关键词钩子 |
+| [`docs/配置教程.md`](docs/配置教程.md) · [`docs/setup-guide.md`](docs/setup-guide.md) | 安装、验证、排错、其他客户端和卸载步骤 |
 
 ## 成本
 
-以 Exa 官网为准（<https://exa.ai/pricing>）：
+`AGENTS.md` 随会话加载，完整技能按需加载。Exa 费用取决于检索次数和抓取的页面，费率及免费额度以 [Exa 价格页](https://exa.ai/pricing)为准。
 
-| 项目 | 价格 |
-|---|---|
-| 搜索 | $7 / 千次（含最多 10 条结果，超出 $1 / 千条） |
-| 抓取正文 | $1 / 千页（按 text / highlights / summary 分别计） |
-| 免费额度 | 新号 $20（≈2800 次搜索）；免费档每月 $10 |
-| 一次轻核实 | ≈ $0.007 |
-| 一次完整调研 | ≈ $0.03–0.10 |
+## 许可与致谢
 
-常驻上下文成本：`AGENTS.md` 约 1.3k 字符（≈1k token）；技能只在被调用时加载。
-
----
-
-## 适配其他客户端
-
-规则文件与技能是跨客户端通用的，MCP 配置按客户端格式改写：
-
-| 客户端 | 配置文件 | 写法 |
-|---|---|---|
-| **ZCode** | `~/.zcode/cli/config.json` | 嵌套 `mcp.servers`，`"type": "http"` + `url` |
-| **Claude Code** | 项目 `.mcp.json` | 顶层 `mcpServers`，`"type": "http"` + `url`；或 `claude plugin install exa@claude-plugins-official` |
-| **Cursor** | `~/.cursor/mcp.json` | `mcpServers` + `url` |
-| **VS Code** | `.vscode/mcp.json` | 官方一键安装，或手写 `url` |
-| 不支持远程 MCP 的客户端 | —— | `npx -y mcp-remote https://mcp.exa.ai/mcp` |
-
-规则文件：ZCode 用 `AGENTS.md`，Claude Code 用 `CLAUDE.md`（内容相同，改个名即可）。
-
----
-
-## 常见问题
-
-- **工具不出现？** 新开会话（MCP 和技能都在会话启动时加载）；ZCode 可到「设置 → MCP」看连接状态。
-- **中国网络连不上？** `mcp.exa.ai` 直连不稳定，需要代理；终端里记得设 `HTTPS_PROXY`。
-- **想换搜索供应商？** Tavily / Firecrawl / Brave 都有 MCP，把第①层换掉即可，规则和技能不用动（把技能里的工具名替换成对应的）。
-- **必须装两个浏览器工具吗？** 不必。只用其中一个也能跑通第③层：只用 `ego-browser` 就永远用真实身份，只用 `playwright-cli` 就永远是无痕容器。拆两个只是为了在"要不要用我的账号"这件事上留出选择。
-- **`date` 显示的日期不对？** 容器 / 沙箱的时钟可能偏差，以会话系统注入的当前日期为准。
-
----
-
-## 致谢
-
-思路部分源自博主「黑猫道」的公开分享（粗搜 → 抓全文 → 浏览器兜底 → 站点专用通道），本仓库将其整理为可安装的规则与技能，并用对照实验验证了软 / 硬两种触发方式的取舍。
+本项目采用 [MIT 许可证](LICENSE)。四层取证思路参考了「黑猫道」的公开分享。
