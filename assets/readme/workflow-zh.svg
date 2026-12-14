@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="492" viewBox="0 0 960 492" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">问题分流与四层取证</title>
+  <desc id="desc">无需联网直接回答，评价和探索交给人。事实分轻核实和完整调研。按需检索、抓取、选择登录或隔离浏览器，代码可直走专用通道。结论附来源和核实状态。</desc>
+  <rect x=".5" y=".5" width="959" height="491" fill="#f8faf9" stroke="#bccbce"/>
+  <path d="M1 1h958v57H1Z" fill="#e6eeed"/>
+  <path d="M378 1v409M1 58h958M454 142h474M454 219h474M454 328h474" stroke="#c3d1d3" fill="none"/>
+  <g fill="#132734" font-family="Arial, Helvetica, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+    <g font-size="18" font-weight="bold" fill="#115f55">
+      <text x="30" y="36">问题分流</text>
+      <text x="405" y="36">按取证需要选择工具</text>
+    </g>
+    <g font-family="Consolas, 'Liberation Mono', monospace" fill="#415968" font-size="16" text-anchor="end">
+      <text x="351" y="36">AGENTS.md</text>
+      <text x="930" y="36">web-research</text>
+    </g>
+
+    <!-- Intake and the two levels of verification -->
+    <path d="M40 96v141h18M40 96h18M40 166h18" fill="none" stroke="#869da6" stroke-width="2"/>
+    <g fill="#425868">
+      <circle cx="40" cy="96" r="5"/>
+      <circle cx="40" cy="166" r="5"/>
+    </g>
+    <path d="M40 237v108h38M40 275h38" fill="none" stroke="#117467" stroke-width="2"/>
+    <circle cx="40" cy="237" r="6" fill="#117467"/>
+    <text x="76" y="102" font-size="20" font-weight="bold">无需联网</text>
+    <text x="76" y="128" fill="#425868" font-size="17">直接根据已有材料回答</text>
+    <text x="76" y="172" font-size="20" font-weight="bold">评价或探索</text>
+    <text x="76" y="198" fill="#425868" font-size="17">建议由人查找、比较、判断</text>
+    <text x="76" y="243" font-size="20" font-weight="bold">可核实的事实</text>
+    <text x="92" y="282" font-size="20" font-weight="bold">轻核实</text>
+    <text x="92" y="308" fill="#425868" font-size="17">检索一次，核对权威来源</text>
+    <text x="92" y="352" font-size="20" font-weight="bold">完整调研</text>
+    <text x="92" y="378" fill="#425868" font-size="17">加载 web-research，交叉验证</text>
+    <path d="M252 345h126" stroke="#117467" stroke-width="2"/>
+    <path d="M367 339l12 6-12 6Z" fill="#117467"/>
+
+    <!-- Layer 3 offers alternatives. Layer 4 can be used directly. -->
+    <path d="M424 98v176" stroke="#88aba7" stroke-width="2"/>
+    <path d="M424 291v56" stroke="#88aba7" stroke-width="2" stroke-dasharray="4 5"/>
+    <circle cx="424" cy="98" r="17" fill="#11695e"/>
+    <text x="424" y="104" text-anchor="middle" font-size="17" font-weight="bold" fill="white">1</text>
+    <circle cx="424" cy="180" r="17" fill="#11695e"/>
+    <text x="424" y="186" text-anchor="middle" font-size="17" font-weight="bold" fill="white">2</text>
+    <circle cx="424" cy="274" r="17" fill="#11695e"/>
+    <text x="424" y="280" text-anchor="middle" font-size="17" font-weight="bold" fill="white">3</text>
+    <circle cx="424" cy="366" r="17" fill="#11695e"/>
+    <text x="424" y="372" text-anchor="middle" font-size="17" font-weight="bold" fill="white">4</text>
+    <text x="463" y="94" font-size="20" font-weight="bold">Exa 检索</text>
+    <text x="463" y="120" fill="#425868" font-size="17">寻找原始出处，摘要只作线索</text>
+    <text x="463" y="175" font-size="20" font-weight="bold">Exa 正文抓取</text>
+    <text x="463" y="201" fill="#425868" font-size="17">回到原文核对数字、日期、引文</text>
+    <text x="463" y="249" font-size="17" fill="#425868">抓取失败时，按站点可信度二选一</text>
+    <g font-size="18">
+      <text x="463" y="280" font-weight="bold">3a   ego-browser</text>
+      <text x="665" y="280">可信站点 · 沿用登录态</text>
+      <text x="463" y="308" font-weight="bold">3b   playwright-cli</text>
+      <text x="665" y="308">陌生站点 · 隔离会话</text>
+    </g>
+    <text x="463" y="362" font-size="20" font-weight="bold">站点专用 CLI / API</text>
+    <text x="463" y="388" fill="#425868" font-size="17">代码问题可直接用 gh</text>
+    <path d="M0 410h960v82H0Z" fill="#132734"/>
+    <text x="30" y="458" font-size="20" font-weight="bold" fill="#f8faf9">每条结论附来源链接</text>
+    <g fill="#87e6ce" font-size="19" font-weight="bold" text-anchor="middle">
+      <text x="461" y="458">已证实</text>
+      <text x="613" y="458">未证实</text>
+      <text x="817" y="458">时效未知</text>
+    </g>
+    <path d="M534 438v26m160-26v26" stroke="#5e7983"/>
+  </g>
+</svg>
