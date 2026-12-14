@@ -1,6 +1,8 @@
 [中文](README.md) | **English**
 
-# ![Layered Web Search](assets/readme/hero-en.svg)
+![Layered Web Search](assets/readme/hero-en.svg)
+
+# Layered Web Search
 
 An agency's original notice can settle a question about its document number. Before publishing the application deadline, check for extensions and corroborate the date. Whether to apply is a personal decision.
 
