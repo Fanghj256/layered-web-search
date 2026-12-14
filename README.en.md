@@ -1,6 +1,6 @@
 [中文](README.md) | **English**
 
-![Layered Web Search](assets/readme/hero-en.svg)
+![Layered Web Search · Escalate only when needed, verify against primary sources](assets/readme/hero-en.webp)
 
 # Layered Web Search
 

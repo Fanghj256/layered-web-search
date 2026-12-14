@@ -1,6 +1,6 @@
 **中文** | [English](README.en.md)
 
-![分层联网搜索](assets/readme/hero-zh.svg)
+![分层联网搜索 · 按需升级取证，核实原文后再下结论](assets/readme/hero.webp)
 
 # 分层联网搜索
 
